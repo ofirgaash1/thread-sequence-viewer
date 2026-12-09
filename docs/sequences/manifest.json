@@ -1,6 +1,12 @@
 {
   "sequences": [
     {
+      "id": "daniel-ba2b27",
+      "label": "DANIEL",
+      "file": "daniel-ba2b27.zip",
+      "publishedAt": "2026-12-09T23:54:14.220Z"
+    },
+    {
       "id": "pearl-10-000-512-25f5f8",
       "label": "pearl 10,000/512",
       "file": "pearl-10-000-512-25f5f8.zip",
