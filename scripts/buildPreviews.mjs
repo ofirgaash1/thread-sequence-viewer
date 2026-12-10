@@ -86,8 +86,9 @@ function renderPreview(sequence) {
   };
   for (const item of instructions) {
     if (item.type === "cut") continue;
-    const a = nails[item.nailA];
-    const b = nails[item.nailB];
+    // pin boards: the thread's ends on its pins' tangents (in ring radii from the centre); point nails: the centres
+    const a = item.ends ? [cx + radius * item.ends[0], cy + radius * item.ends[1]] : nails[item.nailA];
+    const b = item.ends ? [cx + radius * item.ends[2], cy + radius * item.ends[3]] : nails[item.nailB];
     if (!a || !b) continue;
     const next = colors.get(item.color) ?? "#888";
     if (next !== color) {

@@ -18,6 +18,9 @@ type PhysicalDrawInstruction =
       color: string;
       nailA: number;
       nailB: number;
+      /** Pin boards: the thread's two ends on its pins' tangents, [xA, yA, xB, yB] in units of the ring's radius
+       * from its centre (y down). Without them the thread runs centre to centre (point nails). */
+      ends?: [number, number, number, number];
       hiddenByFutureLayers?: boolean;
       visibleSameColor?: boolean;
       sourceLineId?: number;
@@ -33,6 +36,8 @@ type PhysicalDrawInstruction =
 type PhysicalSequenceExport = {
   safetyMode?: string;
   nailCount?: number;
+  /** Pin boards: the pins' radius in units of the ring's radius (point nails: absent). */
+  pinRadius?: number;
   /** Circle diameter / thread width (peel: optimizationResolution / lineWidthPx). */
   ratio?: number;
   palette?: { name: string; rgb: [number, number, number] }[];
@@ -867,6 +872,7 @@ function drawCanvasOverlay(
   canvas: HTMLCanvasElement,
   nailPoints: { x: number; y: number }[],
   transform: ZoomTransform,
+  nailSceneRadius: number = NAIL_RADIUS,
 ): void {
   const metrics = resizeCanvasToDisplay(canvas);
   const ctx = canvas.getContext("2d");
@@ -876,7 +882,9 @@ function drawCanvasOverlay(
   clearCanvas(ctx, metrics);
 
   ctx.save();
-  ctx.lineWidth = Math.max(0.5, FRAME_STROKE_WIDTH * transform.k * metrics.scale);
+  // on a pin board the ring is a hairline, so it does not hide where the threads meet the pins
+  const frameWidth = nailSceneRadius === NAIL_RADIUS ? FRAME_STROKE_WIDTH : Math.min(FRAME_STROKE_WIDTH, nailSceneRadius / 6);
+  ctx.lineWidth = Math.max(0.5, frameWidth * transform.k * metrics.scale);
   ctx.strokeStyle = "#5b6475";
   ctx.beginPath();
   const center = sceneToCanvas(metrics, transform, CENTER, CENTER);
@@ -884,14 +892,14 @@ function drawCanvasOverlay(
   ctx.stroke();
 
   ctx.fillStyle = "#7d8798";
-  const nailRadius = Math.max(1, NAIL_RADIUS * transform.k * metrics.scale);
+  const nailRadius = Math.max(1, nailSceneRadius * transform.k * metrics.scale);
   for (const point of nailPoints) {
     if (
       cullRect &&
       !boundsOverlap(
         { minX: point.x, minY: point.y, maxX: point.x, maxY: point.y },
         cullRect,
-        NAIL_RADIUS * 4,
+        nailSceneRadius * 4,
       )
     ) {
       continue;
@@ -1056,8 +1064,8 @@ export function ThreadSequenceViewer() {
         return { type: "cut", x: p.x, y: p.y };
       }
 
-      const a = nailPoint(instr.nailA, nailCount);
-      const b = nailPoint(instr.nailB, nailCount);
+      const a = instr.ends ? { x: CENTER + RADIUS * instr.ends[0], y: CENTER + RADIUS * instr.ends[1] } : nailPoint(instr.nailA, nailCount);
+      const b = instr.ends ? { x: CENTER + RADIUS * instr.ends[2], y: CENTER + RADIUS * instr.ends[3] } : nailPoint(instr.nailB, nailCount);
       return {
         type: "line",
         color: colorByName.get(instr.color) ?? hashColor(instr.color),
@@ -1089,6 +1097,9 @@ export function ThreadSequenceViewer() {
       nailPoint(nail, nailCount),
     );
   }, [nailCount]);
+  // pin boards: the pins at their real size (sequence.pinRadius, in ring radii); point nails: a small dot
+  const pinRadius = sequence?.pinRadius;
+  const nailSceneRadius = typeof pinRadius === "number" && pinRadius > 0 ? RADIUS * pinRadius : NAIL_RADIUS;
 
   useLayoutEffect(() => () => {
     webglRendererRef.current?.dispose();
@@ -1110,7 +1121,7 @@ export function ThreadSequenceViewer() {
     }
     if (webglRendererRef.current) {
       webglRendererRef.current.draw(svgScene, step, transform, lineWidth, metrics);
-      if (overlayCanvas) drawCanvasOverlay(overlayCanvas, nailPoints, transform);
+      if (overlayCanvas) drawCanvasOverlay(overlayCanvas, nailPoints, transform, nailSceneRadius);
       return;
     }
     const renderKey = canvasRenderKey(metrics, transform, lineWidth, lineOpacity);
@@ -1125,7 +1136,7 @@ export function ThreadSequenceViewer() {
         // Refresh insertion order so the least recently used view is evicted first.
         finalViewsRef.current.delete(finalKey);
         finalViewsRef.current.set(finalKey, cachedFinal);
-        if (overlayCanvas) drawCanvasOverlay(overlayCanvas, nailPoints, transform);
+        if (overlayCanvas) drawCanvasOverlay(overlayCanvas, nailPoints, transform, nailSceneRadius);
         return;
       }
     }
@@ -1171,6 +1182,7 @@ export function ThreadSequenceViewer() {
           overlayCanvas,
           nailPoints,
           transform,
+          nailSceneRadius,
         );
       }
       return;
@@ -1197,6 +1209,7 @@ export function ThreadSequenceViewer() {
         overlayCanvas,
         nailPoints,
         transform,
+        nailSceneRadius,
       );
     }
   }, [
@@ -1209,6 +1222,7 @@ export function ThreadSequenceViewer() {
     lineWidth,
     maxStep,
     nailPoints,
+    nailSceneRadius,
     step,
     svgScene,
   ]);
