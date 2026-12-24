@@ -38,6 +38,8 @@ type PhysicalSequenceExport = {
   nailCount?: number;
   /** Pin boards: the pins' radius in units of the ring's radius (point nails: absent). */
   pinRadius?: number;
+  /** The board the file was computed for: drawn inside the ring, under the threads. Absent: unknown (and said so). */
+  boardColor?: [number, number, number];
   /** Circle diameter / thread width (peel: optimizationResolution / lineWidthPx). */
   ratio?: number;
   palette?: { name: string; rgb: [number, number, number] }[];
@@ -344,6 +346,14 @@ function lineWidthFromDiameterToThreadRatio(ratio: number): number {
     0.001,
     (RADIUS * 2 * REFERENCE_THREAD_WIDTH_MM) / safeRatio,
   );
+}
+
+/** The file's board colour, or null when it has none (or not three 0-255 numbers). */
+function boardColorOf(sequence: PhysicalSequenceExport | null): [number, number, number] | null {
+  const rgb: unknown = sequence?.boardColor;
+  const valid =
+    Array.isArray(rgb) && rgb.length === 3 && rgb.every((v) => typeof v === "number" && v >= 0 && v <= 255);
+  return valid ? (rgb as [number, number, number]) : null;
 }
 
 function parsePhysicalSequenceJson(text: string): PhysicalSequenceExport {
@@ -811,6 +821,21 @@ function clearCanvas(ctx: CanvasRenderingContext2D, metrics: CanvasMetrics): voi
   ctx.clearRect(0, 0, metrics.width, metrics.height);
 }
 
+/** The board: the disc inside the ring, under the threads (the WebGL renderer draws its own). */
+function drawCanvasBoard(
+  ctx: CanvasRenderingContext2D,
+  metrics: CanvasMetrics,
+  transform: ZoomTransform,
+  boardColor: [number, number, number] | null,
+): void {
+  if (!boardColor) return;
+  const center = sceneToCanvas(metrics, transform, CENTER, CENTER);
+  ctx.fillStyle = `rgb(${boardColor.join(",")})`;
+  ctx.beginPath();
+  ctx.arc(center.x, center.y, RADIUS * transform.k * metrics.scale, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function drawCanvasLineRange(
   ctx: CanvasRenderingContext2D,
   metrics: CanvasMetrics,
@@ -919,6 +944,7 @@ function rebuildCanvasLines(
   transform: ZoomTransform,
   lineWidth: number,
   lineOpacity: number,
+  boardColor: [number, number, number] | null,
 ): string | null {
   const metrics = resizeCanvasToDisplay(canvas);
   // Prefer software rasterization: Chrome's accelerated thick-stroke path
@@ -929,6 +955,7 @@ function rebuildCanvasLines(
   const cullRect =
     transform.k >= CULL_ZOOM_THRESHOLD ? visibleSceneRect(transform, metrics) : null;
   clearCanvas(ctx, metrics);
+  drawCanvasBoard(ctx, metrics, transform, boardColor);
   drawCanvasLineRange(
     ctx,
     metrics,
@@ -1101,6 +1128,9 @@ export function ThreadSequenceViewer() {
   const pinRadius = sequence?.pinRadius;
   const nailSceneRadius = typeof pinRadius === "number" && pinRadius > 0 ? RADIUS * pinRadius : NAIL_RADIUS;
 
+  const boardColor = useMemo(() => boardColorOf(sequence), [sequence]);
+  const lightBoard = boardColor !== null && 0.2126 * boardColor[0] + 0.7152 * boardColor[1] + 0.0722 * boardColor[2] > 115;
+
   useLayoutEffect(() => () => {
     webglRendererRef.current?.dispose();
     webglRendererRef.current = undefined;
@@ -1120,7 +1150,14 @@ export function ThreadSequenceViewer() {
       catch { webglRendererRef.current = null; }
     }
     if (webglRendererRef.current) {
-      webglRendererRef.current.draw(svgScene, step, transform, lineWidth, metrics);
+      webglRendererRef.current.draw(
+        svgScene,
+        step,
+        transform,
+        lineWidth,
+        metrics,
+        boardColor && { radius: RADIUS, rgb: boardColor },
+      );
       if (overlayCanvas) drawCanvasOverlay(overlayCanvas, nailPoints, transform, nailSceneRadius);
       return;
     }
@@ -1195,6 +1232,7 @@ export function ThreadSequenceViewer() {
       transform,
       lineWidth,
       lineOpacity,
+      boardColor,
     );
     if (nextKey) {
       canvasLineStateRef.current = {
@@ -1214,6 +1252,7 @@ export function ThreadSequenceViewer() {
     }
   }, [
     activeSequenceId,
+    boardColor,
     canvasResizeTick,
     cullTransform,
     drawTransports,
@@ -1666,6 +1705,9 @@ export function ThreadSequenceViewer() {
           </label>
         </div>
         {error && <p className="stale-banner">{error}</p>}
+        {sequence && !boardColor && (
+          <p className="stale-banner">This file does not say which board colour it was made for.</p>
+        )}
       </header>
 
       <nav className="gallery" aria-label="Artworks">
@@ -1752,7 +1794,7 @@ export function ThreadSequenceViewer() {
   );
 
   return (
-    <div className={`svg-viewer-page layout-${layout.mode}`}>
+    <div className={`svg-viewer-page layout-${layout.mode}${lightBoard ? " board-light" : ""}`}>
       <section className="panel svg-viewer-canvas-panel">
         <div className="physical-canvas-wrap">
           <canvas

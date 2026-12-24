@@ -2,6 +2,7 @@ type Segment = { x1: number; y1: number; x2: number; y2: number; color: string; 
 type Scene = { lineIndex: { segments: Segment[] } };
 type View = { x: number; y: number; k: number };
 /** Device-pixel placement of the scene: canvas = offset + (scene * k + view - SVG_MIN) * scale. */
+type Board = { radius: number; rgb: [number, number, number] };
 type Frame = { offsetX: number; offsetY: number; scale: number };
 
 const vertexSource = `#version 300 es
@@ -87,7 +88,7 @@ export class WebGLThreadRenderer {
     this.frame = gl.getUniformLocation(program, "frame");
   }
 
-  draw(scene: Scene, step: number, view: View, lineWidth: number, frame: Frame) {
+  draw(scene: Scene, step: number, view: View, lineWidth: number, frame: Frame, board: Board | null) {
     const gl = this.gl;
     if (gl.isContextLost()) return false;
     const segments = scene.lineIndex.segments;
@@ -127,18 +128,27 @@ export class WebGLThreadRenderer {
     gl.useProgram(this.program);
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.uniform2f(this.viewport, this.canvas.width, this.canvas.height);
+    gl.uniform3f(this.view, view.x, view.y, view.k);
+    gl.uniform3f(this.frame, frame.offsetX, frame.offsetY, frame.scale);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    if (board) {
+      // the board under the threads: a round-capped thread of no length, as wide as the ring, is a disc
+      gl.disableVertexAttribArray(0);
+      gl.disableVertexAttribArray(1);
+      gl.vertexAttrib4f(0, 0, 0, 0, 0);
+      gl.vertexAttrib3f(1, board.rgb[0] / 255, board.rgb[1] / 255, board.rgb[2] / 255);
+      gl.uniform1f(this.width, 2 * board.radius * view.k * frame.scale);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 28, 0);
     gl.vertexAttribDivisor(0, 1);
     gl.enableVertexAttribArray(1);
     gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 16);
     gl.vertexAttribDivisor(1, 1);
-    gl.uniform2f(this.viewport, this.canvas.width, this.canvas.height);
-    gl.uniform3f(this.view, view.x, view.y, view.k);
-    gl.uniform3f(this.frame, frame.offsetX, frame.offsetY, frame.scale);
     gl.uniform1f(this.width, Math.max(0.5, lineWidth * view.k * frame.scale));
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     let lo = 0, hi = segments.length;
     while (lo < hi) {
       const mid = (lo + hi) >>> 1;

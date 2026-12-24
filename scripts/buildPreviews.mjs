@@ -50,6 +50,13 @@ function readSequence(zipFile) {
   return JSON.parse(strFromU8(entries[name]));
 }
 
+/** The board colour the file was computed for (boardColor, [r, g, b]), or null when it does not say. */
+function boardColorOf(sequence) {
+  const rgb = sequence.boardColor;
+  const valid = Array.isArray(rgb) && rgb.length === 3 && rgb.every((v) => typeof v === "number" && v >= 0 && v <= 255);
+  return valid ? rgb : null;
+}
+
 /** The finished artwork, drawn as the viewer draws it: every thread in order, transports included. */
 function renderPreview(sequence) {
   const instructions = [...sequence.instructions].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -77,6 +84,13 @@ function renderPreview(sequence) {
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = BACKGROUND;
   ctx.fillRect(0, 0, width, height);
+  const board = boardColorOf(sequence);
+  if (board) {
+    ctx.fillStyle = `rgb(${board.join(",")})`;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.lineWidth = Math.max(0.5, (2 * radius) / ratio);
   ctx.lineCap = "round";
 
@@ -220,18 +234,21 @@ export async function buildPreviews({ log = console.log } = {}) {
   const previousIndex = readJson(indexFile, {});
   const index = {};
   let changed = 0;
+  const unknownBoard = [];
 
   for (const entry of entries) {
     const zipFile = path.join(sequencesDir, entry.file);
     if (!fs.existsSync(zipFile)) continue;
     const hash = crypto.createHash("sha256").update(fs.readFileSync(zipFile)).digest("hex").slice(0, 12);
     index[entry.id] = hash;
+    const sequence = readSequence(zipFile);
+    if (!boardColorOf(sequence)) unknownBoard.push(entry.id);
     const imageName = `${entry.id}.jpg`;
     const haveAll = OUTPUT_ROOTS.every((outRoot) => fs.existsSync(path.join(outRoot, "previews", imageName)));
     let image = null;
     if (previousIndex[entry.id] !== hash || !haveAll) {
       log(`Rendering ${entry.id}`);
-      image = renderPreview(readSequence(zipFile));
+      image = renderPreview(sequence);
     }
     for (const outRoot of OUTPUT_ROOTS) {
       if (image && writeIfChanged(path.join(outRoot, "previews", imageName), image)) changed++;
@@ -267,6 +284,12 @@ export async function buildPreviews({ log = console.log } = {}) {
   const indexText = `${JSON.stringify(index, null, 2)}\n`;
   for (const outRoot of OUTPUT_ROOTS) {
     if (writeIfChanged(path.join(outRoot, "previews", "index.json"), indexText)) changed++;
+  }
+  // A picture is computed for one board colour and looks wrong on another, so a file that does not name its board is
+  // reported (as an annotation on the GitHub Action's run) and drawn without one, never given a guessed colour.
+  if (unknownBoard.length) {
+    const text = `No boardColor in sequence.json, board not drawn: ${unknownBoard.join(", ")}`;
+    log(process.env.GITHUB_ACTIONS ? `::warning title=Unknown board colour::${text}` : `WARNING: ${text}`);
   }
   log(`Previews: ${entries.length} artwork(s), ${changed} file(s) updated`);
   return changed;

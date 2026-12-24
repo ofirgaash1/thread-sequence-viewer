@@ -4,6 +4,8 @@ A minimal public viewer for physical thread/string-art sequence exports.
 
 The page autoloads the first sequence in the manifest, autoplays, and supports drag/zoom on desktop and mobile.
 
+The board (the disc inside the nails) is drawn in the file's own `boardColor`, `[r, g, b]`: the colour the picture was computed for. A file without it gets no board; the viewer says so, and `npm run build` prints a warning naming it.
+
 Line thickness comes from the exported JSON `ratio` field (circle diameter / thread width, same as peel's `optimizationResolution / lineWidthPx`). Optional URL override:
 
 ```text
