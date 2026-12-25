@@ -8,6 +8,9 @@ import {
   sequencesRoot,
 } from "./scripts/generateSequenceManifest.mjs";
 
+/** How long public/sequences must be unchanged before the dev server updates the manifest. */
+const QUIET_MS = 2000;
+
 function sequencesManifestPlugin(): Plugin {
   const regenerate = () => generateSequenceManifest();
 
@@ -20,16 +23,25 @@ function sequencesManifestPlugin(): Plugin {
     configureServer(server) {
       regenerate();
       server.watcher.add(sequencesRoot);
-      const onZipChange = (file: string) => {
-        if (
-          file.startsWith(sequencesRoot) &&
-          file.toLowerCase().endsWith(".zip")
-        ) {
-          regenerate();
-        }
+      // Peel Studio writes an artwork's zip, then the manifest entry with its name and date. So a new or deleted zip
+      // is handled only once the folder has been quiet for a while, by which time the entry is on disk.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const updateWhenQuiet = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = undefined;
+          try {
+            regenerate();
+          } catch (error) {
+            server.config.logger.error(`sequences/manifest.json left as it is: ${error}`);
+          }
+        }, QUIET_MS);
       };
-      server.watcher.on("add", onZipChange);
-      server.watcher.on("unlink", onZipChange);
+      server.watcher.on("all", (event, file) => {
+        if (!file.startsWith(sequencesRoot)) return;
+        const zipListChanged = file.toLowerCase().endsWith(".zip") && (event === "add" || event === "unlink");
+        if (zipListChanged || timer) updateWhenQuiet();
+      });
     },
   };
 }

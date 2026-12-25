@@ -80,14 +80,16 @@ export function copySequenceZipsTo(outDir) {
 }
 
 export function generateSequenceManifest() {
+  const zips = listSequenceZipFiles();
+  // Only a missing manifest starts an empty gallery. One that cannot be read or parsed (another program may be in the
+  // middle of writing it) throws: rebuilding it from the zips would lose every artwork's name, date and order.
   let manifest = { sequences: [] };
   let before = "";
-  try {
+  if (fs.existsSync(manifestFile)) {
     before = fs.readFileSync(manifestFile, "utf8");
     manifest = JSON.parse(before);
-  } catch {}
+  }
 
-  const zips = listSequenceZipFiles();
   const served = new Set(zips.map(sequenceZipUrlName));
   const sequences = (manifest.sequences ?? []).filter((entry) => served.has(String(entry.file).toLowerCase()));
   const listed = new Set(sequences.map((entry) => String(entry.file).toLowerCase()));
