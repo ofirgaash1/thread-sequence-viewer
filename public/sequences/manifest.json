@@ -8,7 +8,7 @@
     },
     {
       "id": "mona-lisa-10-000-256-v2-407685",
-      "label": "Mona Lisa 10,000/256 v2",
+      "label": "Mona Lisa 10,000/256",
       "file": "mona-lisa-10-000-256-v2-407685.zip",
       "publishedAt": "2026-12-25T03:25:06.300Z"
     },
@@ -43,12 +43,6 @@
       "publishedAt": "2026-12-25T03:25:01.300Z"
     },
     {
-      "id": "untitled-10-000-256-ae0597",
-      "label": "Untitled 10,000/256",
-      "file": "untitled-10-000-256-ae0597.zip",
-      "publishedAt": "2026-12-25T03:25:00.300Z"
-    },
-    {
       "id": "beatrice-cenci-256-f86373",
       "label": "Beatrice Cenci 256",
       "file": "beatrice-cenci-256-f86373.zip",
@@ -73,12 +67,6 @@
       "publishedAt": "2026-12-23T06:18:56.348Z"
     },
     {
-      "id": "mona-lisa-10-000-256-6e454c",
-      "label": "Mona Lisa 10,000/256",
-      "file": "mona-lisa-10-000-256-6e454c.zip",
-      "publishedAt": "2026-12-23T06:18:55.348Z"
-    },
-    {
       "id": "mona-lisa-256-2c072d",
       "label": "Mona Lisa 256",
       "file": "mona-lisa-256-2c072d.zip",
@@ -101,86 +89,6 @@
       "label": "Vermeer 256",
       "file": "vermeer-256-3b7c01.zip",
       "publishedAt": "2026-12-23T06:18:51.348Z"
-    },
-    {
-      "id": "beatrice-cenci-3eec2a",
-      "label": "Beatrice Cenci",
-      "file": "beatrice-cenci-3eec2a.zip",
-      "publishedAt": "2026-11-10T05:17:53.627Z"
-    },
-    {
-      "id": "boreas-921b42",
-      "label": "Boreas",
-      "file": "boreas-921b42.zip",
-      "publishedAt": "2026-11-10T04:34:03.727Z"
-    },
-    {
-      "id": "pearl-earring-b74dfe",
-      "label": "Pearl Earring",
-      "file": "pearl-earring-b74dfe.zip",
-      "publishedAt": "2026-11-10T03:04:35.233Z"
-    },
-    {
-      "id": "mona-11-10-26-7a9a12",
-      "label": "Mona 11/10/26",
-      "file": "mona-11-10-26-7a9a12.zip",
-      "publishedAt": "2026-11-10T02:16:43.154Z"
-    },
-    {
-      "id": "fran-ois-martin-kavel-nymphe-d-eau-d99ddf",
-      "label": "François Martin Kavel Nymphe d'eau",
-      "file": "fran-ois-martin-kavel-nymphe-d-eau-d99ddf.zip",
-      "publishedAt": "2026-11-10T00:28:08.226Z"
-    },
-    {
-      "id": "mona-641-404",
-      "label": "Mona 641.404",
-      "file": "mona-641.404.zip",
-      "group": "Mona Lisa",
-      "shortLabel": "641.404"
-    },
-    {
-      "id": "final-642",
-      "label": "Final 642",
-      "file": "final-642.zip",
-      "group": "Mona Lisa",
-      "shortLabel": "Final 642"
-    },
-    {
-      "id": "seed-764",
-      "label": "Seed 764",
-      "file": "seed-764.zip",
-      "group": "Mona Lisa",
-      "shortLabel": "Seed 764"
-    },
-    {
-      "id": "new-mona-lisa",
-      "label": "New Mona Lisa",
-      "file": "new-mona-lisa.zip",
-      "group": "Mona Lisa",
-      "shortLabel": "New"
-    },
-    {
-      "id": "mona-lisa",
-      "label": "Mona Lisa",
-      "file": "mona-lisa.zip",
-      "group": "Mona Lisa",
-      "shortLabel": "Original"
-    },
-    {
-      "id": "mona-10-000-256-a66623",
-      "label": "Mona 10 000 256 A66623",
-      "file": "mona-10-000-256-a66623.zip"
-    },
-    {
-      "id": "pearl-10-000-256-a478f4",
-      "label": "Pearl 10 000 256 A478f4",
-      "file": "pearl-10-000-256-a478f4.zip"
-    },
-    {
-      "id": "pearl-10-000-192-a703fb",
-      "label": "Pearl 10 000 192 A703fb",
-      "file": "pearl-10-000-192-a703fb.zip"
     }
   ]
 }
